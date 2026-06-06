@@ -1,0 +1,17 @@
+# .NET
+bin/
+obj/
+*.user
+*.userosscache
+*.sln.docstates
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+.env
+
+# Application Specific
+Outputs/
+backend/Outputs/

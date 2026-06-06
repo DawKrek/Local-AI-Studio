@@ -1,0 +1,181 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Aichat.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
+        x:Class="Aichat.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="Local AI Studio"
+        SizeToContent="WidthAndHeight">
+
+    <Design.DataContext>
+        <vm:MainWindowViewModel/>
+    </Design.DataContext>
+
+    <TabControl Margin="10">
+        <!-- IMAGE STUDIO TAB -->
+        <TabItem Header="🖼️ Image Studio" FontSize="16" FontWeight="SemiBold">
+            <Grid ColumnDefinitions="350,5,*" Margin="5,15,5,5">
+                <!-- Sidebar Controls -->
+                <ScrollViewer Grid.Column="0" Margin="0,0,10,0">
+                    <StackPanel Spacing="15">
+                        <Border Background="#331100" BorderBrush="#FF5500" BorderThickness="1" Padding="10" CornerRadius="5" IsVisible="{Binding ShowVramWarning}">
+                            <TextBlock Text="⚠️ Warning: Low VRAM detected (&lt;6GB). We recommend using SDXL Turbo or quantized 4-bit FLUX.1 models to prevent Out of Memory errors." TextWrapping="Wrap" Foreground="#FFCC00"/>
+                        </Border>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Prompt" FontWeight="SemiBold"/>
+                            <TextBox Text="{Binding Prompt}" AcceptsReturn="True" TextWrapping="Wrap" Height="100" PlaceholderText="Describe the image..."/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Negative Prompt" FontWeight="SemiBold"/>
+                            <TextBox Text="{Binding NegativePrompt}" AcceptsReturn="True" TextWrapping="Wrap" Height="60" PlaceholderText="Things to avoid..."/>
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="*,*" Margin="0,5,0,0">
+                            <StackPanel Grid.Column="0" Margin="0,0,5,0" Spacing="5">
+                                <TextBlock Text="Width" FontWeight="SemiBold"/>
+                                <NumericUpDown Value="{Binding ImageWidth}" Minimum="256" Maximum="2048" Increment="64"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="5,0,0,0" Spacing="5">
+                                <TextBlock Text="Height" FontWeight="SemiBold"/>
+                                <NumericUpDown Value="{Binding ImageHeight}" Minimum="256" Maximum="2048" Increment="64"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="{Binding ImageSteps, StringFormat='Sampling Steps (1 - 50): {0}'}" FontWeight="SemiBold"/>
+                            <DockPanel>
+                                <NumericUpDown DockPanel.Dock="Right" Value="{Binding ImageSteps}" Minimum="1" Maximum="50" FormatString="0" Width="80" Margin="10,0,0,0"/>
+                                <Slider Value="{Binding ImageSteps}" Minimum="1" Maximum="50" TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="{Binding ImageCfgScale, StringFormat='CFG Scale (1.0 - 10.0): {0:F1}'}" FontWeight="SemiBold"/>
+                            <DockPanel>
+                                <NumericUpDown DockPanel.Dock="Right" Value="{Binding ImageCfgScale}" Minimum="1.0" Maximum="10.0" Increment="0.5" FormatString="0.0" Width="80" Margin="10,0,0,0"/>
+                                <Slider Value="{Binding ImageCfgScale}" Minimum="1.0" Maximum="10.0" TickFrequency="0.5" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Seed" FontWeight="SemiBold"/>
+                            <CheckBox Content="Randomize Seed" IsChecked="{Binding IsRandomSeed}"/>
+                            <TextBox Text="{Binding Seed}" IsEnabled="{Binding !IsRandomSeed}"/>
+                        </StackPanel>
+
+                        <Button Content="Generate Image" Command="{Binding GenerateImageCommand}" 
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" 
+                                Height="45" FontWeight="Bold" FontSize="16" Background="#2196F3" Foreground="White"
+                                IsEnabled="{Binding !IsGenerating}"/>
+
+                        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsGenerating}" Height="4"/>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Draggable Separator -->
+                <GridSplitter Grid.Column="1" Background="#333333" Width="5" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" CornerRadius="2" Margin="0,0,10,0"/>
+
+                <!-- Main Image Area -->
+                <Border Grid.Column="2" BorderBrush="#333333" BorderThickness="1" Background="#1A1A1A" CornerRadius="8" ClipToBounds="True"
+                        Width="{Binding ImageWidth}" Height="{Binding ImageHeight}" 
+                        HorizontalAlignment="Center" VerticalAlignment="Center" Margin="15">
+                    <Grid>
+                        <Image Source="{Binding GeneratedImage}" Stretch="Uniform"/>
+                        
+                        <TextBlock Text="No image generated yet." 
+                                   IsVisible="{Binding GeneratedImage, Converter={x:Static ObjectConverters.IsNull}}" 
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#555555" FontSize="16"/>
+                        
+                        <Border Background="#B3000000" VerticalAlignment="Bottom" Padding="10" IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock Text="{Binding StatusMessage}" Foreground="White" TextWrapping="Wrap"/>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+        </TabItem>
+
+        <!-- VIDEO STUDIO TAB -->
+        <TabItem Header="🎥 Video Studio" FontSize="16" FontWeight="SemiBold">
+            <Grid ColumnDefinitions="350,5,*" Margin="5,15,5,5">
+                <!-- Sidebar Controls -->
+                <ScrollViewer Grid.Column="0" Margin="0,0,10,0">
+                    <StackPanel Spacing="15">
+                        <Border Background="#222222" Padding="10" CornerRadius="5">
+                            <TextBlock Text="Video Generation is locked to 256x256 resolution and 16 frames to prevent GPU memory crashes." TextWrapping="Wrap" Foreground="#AAAAAA" FontSize="12"/>
+                        </Border>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Prompt" FontWeight="SemiBold"/>
+                            <TextBox Text="{Binding Prompt}" AcceptsReturn="True" TextWrapping="Wrap" Height="100" PlaceholderText="Describe the video..."/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Negative Prompt" FontWeight="SemiBold"/>
+                            <TextBox Text="{Binding NegativePrompt}" AcceptsReturn="True" TextWrapping="Wrap" Height="60" PlaceholderText="Things to avoid..."/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="{Binding VideoLengthSeconds, StringFormat='Video Length (Seconds): {0}'}" FontWeight="SemiBold"/>
+                            <DockPanel>
+                                <NumericUpDown DockPanel.Dock="Right" Value="{Binding VideoLengthSeconds}" Minimum="1" Maximum="4" FormatString="0" Width="80" Margin="10,0,0,0"/>
+                                <Slider Value="{Binding VideoLengthSeconds}" Minimum="1" Maximum="4" TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="{Binding VideoSteps, StringFormat='Sampling Steps (1 - 50): {0}'}" FontWeight="SemiBold"/>
+                            <DockPanel>
+                                <NumericUpDown DockPanel.Dock="Right" Value="{Binding VideoSteps}" Minimum="1" Maximum="50" FormatString="0" Width="80" Margin="10,0,0,0"/>
+                                <Slider Value="{Binding VideoSteps}" Minimum="1" Maximum="50" TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="{Binding VideoCfgScale, StringFormat='CFG Scale (1.0 - 20.0): {0:F1}'}" FontWeight="SemiBold"/>
+                            <DockPanel>
+                                <NumericUpDown DockPanel.Dock="Right" Value="{Binding VideoCfgScale}" Minimum="1.0" Maximum="20.0" Increment="0.5" FormatString="0.0" Width="80" Margin="10,0,0,0"/>
+                                <Slider Value="{Binding VideoCfgScale}" Minimum="1.0" Maximum="20.0" TickFrequency="0.5" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Seed" FontWeight="SemiBold"/>
+                            <CheckBox Content="Randomize Seed" IsChecked="{Binding IsRandomSeed}"/>
+                            <TextBox Text="{Binding Seed}" IsEnabled="{Binding !IsRandomSeed}"/>
+                        </StackPanel>
+
+                        <Button Content="Generate Video" Command="{Binding GenerateVideoCommand}" 
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" 
+                                Height="45" FontWeight="Bold" FontSize="16" Background="#FF5500" Foreground="White"
+                                IsEnabled="{Binding !IsGenerating}"/>
+
+                        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsGenerating}" Height="4"/>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Draggable Separator -->
+                <GridSplitter Grid.Column="1" Background="#333333" Width="5" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" CornerRadius="2" Margin="0,0,10,0"/>
+
+                <!-- Video Status Area -->
+                <Border Grid.Column="2" BorderBrush="#333333" BorderThickness="1" Background="#1A1A1A" CornerRadius="8" ClipToBounds="True">
+                    <Grid>
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+                            <TextBlock Text="🎥" FontSize="48" HorizontalAlignment="Center" Foreground="#555555"/>
+                            <TextBlock Text="Videos will automatically open in Windows Media Player once completed." 
+                                       Foreground="#555555" FontSize="16" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="300"/>
+                        </StackPanel>
+                        
+                        <Border Background="#B3000000" VerticalAlignment="Bottom" Padding="10" IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock Text="{Binding StatusMessage}" Foreground="White" TextWrapping="Wrap"/>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+        </TabItem>
+    </TabControl>
+</Window>
